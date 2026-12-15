@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen: sign in</title><link rel="stylesheet" href="style.css"><script src="auth.js"></script></head>
+<body class="center">
+<form class="card login" id="f">
+  <h1 class="big">Lumen</h1>
+  <p class="mut">The back office for a small home goods shop. Enter the password to look around.</p>
+  <label>Password<input id="pw" type="password" autocomplete="current-password" autofocus required></label>
+  <p class="err" id="err" role="alert"></p>
+  <button class="btn" type="submit">Enter</button>
+  <p class="mut small">Demo password: <code>portfolio</code></p>
+</form>
+<script>
+f.onsubmit = async function (e) {
+  e.preventDefault();
+  if (await NS.login(pw.value)) location.href = "home.html";
+  else { err.textContent = "Wrong password. Check the hint below and try again."; pw.select(); }
+};
+</script></body></html>

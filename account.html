@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-private><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account · Lumen</title><link rel="stylesheet" href="style.css"><script src="auth.js"></script></head>
+<body><main class="wrap"><h1>Account</h1><p class="mut">Settings live in this browser only.</p>
+<div class="stack" style="margin-top:1.2rem">
+  <section class="card"><h2>Profile</h2>
+    <label for="nm">Display name</label><input id="nm" maxlength="40" autocomplete="name">
+    <button class="btn" id="saveName">Save name</button> <span class="mut small" id="nmMsg"></span></section>
+  <section class="card"><h2>Appearance</h2>
+    <div class="seg" id="th" role="group" aria-label="Theme"><button data-t="system">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div></section>
+  <section class="card"><h2>Change password</h2>
+    <label for="p0">Current password</label><input id="p0" type="password" autocomplete="current-password">
+    <label for="p1">New password</label><input id="p1" type="password" autocomplete="new-password">
+    <button class="btn" id="savePw">Update password</button> <span class="small" id="pwMsg" role="status"></span>
+    <p class="mut small">Stored on this device only. To go back to the default, clear this site’s data in your browser.</p></section>
+  <section class="card"><h2>Your data</h2>
+    <p class="mut small">Removes your note, name, theme and any custom password from this browser.</p>
+    <button id="wipe">Clear my data</button></section>
+</div></main>
+<script>
+NS.shell("account");
+var $ = function (i) { return document.getElementById(i); };
+$("nm").value = NS.get("lumen_name") || "";
+$("saveName").onclick = function () { NS.set("lumen_name", $("nm").value.trim()); $("who").textContent = $("nm").value.trim(); $("nmMsg").textContent = "Saved."; };
+function marks() { var t = NS.get("lumen_theme") || "system"; document.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.t === t); }); }
+$("th").onclick = function (e) { var b = e.target.closest("[data-t]"); if (b) { NS.set("lumen_theme", b.dataset.t); NS.theme(); marks(); } };
+marks();
+$("savePw").onclick = async function () {
+  var m = $("pwMsg"), err = await NS.setPassword($("p0").value, $("p1").value);
+  m.className = "small " + (err ? "err" : "up"); m.textContent = err || "Password updated.";
+  if (!err) { $("p0").value = $("p1").value = ""; }
+};
+$("wipe").onclick = function () {
+  if (this.dataset.sure) { ["lumen_note", "lumen_name", "lumen_theme", "lumen_pw"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); NS.logout(); }
+  else { this.dataset.sure = 1; this.textContent = "Press again to confirm"; }
+};
+</script></body></html>

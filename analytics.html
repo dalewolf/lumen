@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-private><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analytics · Lumen</title><link rel="stylesheet" href="style.css"><script src="auth.js"></script></head>
+<body><main class="wrap">
+  <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:1rem">
+    <div><h1>Analytics</h1><p class="mut">Sample shop data, generated in your browser. Not real.</p></div>
+    <div class="seg" id="rng" role="group" aria-label="Time range"></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="row">
+    <section class="card"><h2>Revenue by month</h2><svg class="chart" id="line" viewBox="0 0 640 240" role="img" aria-label="Revenue by month"></svg></section>
+    <section class="card"><h2>Revenue by channel</h2><div class="bars" id="bars"></div></section>
+  </div>
+  <section class="card"><h2>Top products</h2><div style="overflow-x:auto"><table id="tbl"></table></div></section>
+</main>
+<script>
+NS.shell("analytics");
+var M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], seed = 7;
+function rnd() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }   // fixed seed: same data every visit
+var rev = M.map(function (_, i) { return Math.round(42000 + i * 2600 + rnd() * 9000 + Math.sin(i / 1.8) * 4000); });
+var ord = rev.map(function (v) { return Math.round(v / (64 + rnd() * 10)); });
+var ses = ord.map(function (o) { return Math.round(o / (0.028 + rnd() * 0.008)); });
+var sum = function (a, from, to) { return a.slice(from, to).reduce(function (x, y) { return x + y; }, 0); };
+var money = function (n) { return "$" + Math.round(n).toLocaleString("en-US"); };
+var channels = [["Organic", 38], ["Direct", 24], ["Email", 19], ["Social", 11], ["Paid", 8]];
+var products = [["Canvas tote", .27, 3.1], ["Ceramic mug", .22, 2.4], ["Linen shirt", .19, 1.2], ["Desk lamp", .17, 0.6], ["Notebook set", .15, 1.9]];
+var range = 6;
+
+function card(label, val, cur, prev) {
+  var d = prev ? (cur - prev) / prev * 100 : null;
+  return '<div class="card kpi"><span class="mut small">' + label + "</span><b>" + val + "</b>" +
+    (d === null ? '<span class="mut small">no earlier period</span>' : '<span class="small ' + (d >= 0 ? "up" : "down") + '">' + (d >= 0 ? "Up " : "Down ") + Math.abs(d).toFixed(1) + "% on the period before</span>") + "</div>";
+}
+function draw() {
+  var n = range, e = 12, s = e - n, ps = s - n, has = ps >= 0;
+  var R = sum(rev, s, e), O = sum(ord, s, e), S = sum(ses, s, e);
+  var pR = has ? sum(rev, ps, s) : 0, pO = has ? sum(ord, ps, s) : 0;
+  var pc = has ? sum(ord, ps, s) / sum(ses, ps, s) : 0;
+  kpis.innerHTML = card("Revenue", money(R), R, pR) + card("Orders", O.toLocaleString("en-US"), O, pO) +
+    card("Conversion", (O / S * 100).toFixed(2) + "%", O / S, pc) + card("Average order", money(R / O), R / O, has ? pR / pO : 0);
+  rng.innerHTML = [3, 6, 12].map(function (k) { return '<button aria-pressed="' + (k === range) + '" data-k="' + k + '">' + k + " months</button>"; }).join("");
+  var v = rev.slice(s, e), max = Math.ceil(Math.max.apply(null, v) / 20000) * 20000, W = 640, H = 240, L = 44, B = 26;
+  var x = function (i) { return L + i * (W - L - 12) / Math.max(1, n - 1); }, y = function (a) { return H - B - a / max * (H - B - 12); };
+  var g = "", pts = v.map(function (a, i) { return x(i) + "," + y(a); });
+  [0, .5, 1].forEach(function (t) { var yy = y(max * t); g += '<line x1="' + L + '" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + (max * t / 1000) + "k</text>"; });
+  g += '<path d="M' + x(0) + "," + y(0) + " L" + pts.join(" L") + " L" + x(n - 1) + "," + y(0) + 'Z" fill="var(--acc)" opacity=".12"/><polyline points="' + pts.join(" ") + '" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>';
+  v.forEach(function (a, i) { g += '<circle cx="' + x(i) + '" cy="' + y(a) + '" r="3.5" fill="var(--acc)"><title>' + M[s + i] + ": " + money(a) + '</title></circle><text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + M[s + i] + "</text>"; });
+  line.innerHTML = g;
+  bars.innerHTML = channels.map(function (c) { return "<div><span>" + c[0] + '</span><i style="width:' + c[1] * 2.4 + '%"></i><span class="mut">' + c[1] + "%</span></div>"; }).join("");
+  tbl.innerHTML = "<tr><th>Product</th><th>Units</th><th>Revenue</th><th>Share</th></tr>" + products.map(function (p) {
+    return "<tr><td>" + p[0] + "</td><td>" + Math.round(O * p[1] * .45).toLocaleString("en-US") + "</td><td>" + money(R * p[1]) + "</td><td>" + Math.round(p[1] * 100) + "%</td></tr>"; }).join("");
+}
+rng.onclick = function (e) { var b = e.target.closest("[data-k]"); if (b) { range = +b.dataset.k; draw(); } };
+draw();
+</script></body></html>

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" data-private><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home · Lumen</title><link rel="stylesheet" href="style.css"><script src="auth.js"></script></head>
+<body><main class="wrap">
+  <h1 id="hi">Welcome back</h1>
+  <p class="lede">Lumen is a small online shop for home goods: totes, mugs, lamps and linen. This is the back office, where you check how sales are going, keep an eye on stock and keep notes for the team.</p>
+  <div class="tiles">
+    <a class="card tile" href="analytics.html"><h2>Analytics</h2><p class="mut">Revenue, orders and top products, by month. Sample data.</p></a>
+    <a class="card tile" href="inventory.html"><h2>Inventory</h2><p class="mut">Stock levels, suppliers and reorder points for each item. Sample data.</p></a>
+    <a class="card tile" href="notes.html"><h2>Notes</h2><p class="mut">Supplier details, launch plans and to-dos for the week.</p></a>
+  </div>
+</main>
+<script>
+NS.shell("home");
+var n = NS.get("lumen_name");
+document.getElementById("hi").textContent = n ? "Welcome back, " + n : "Welcome back";
+</script></body></html>

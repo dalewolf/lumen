@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-private><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notes · Lumen</title><link rel="stylesheet" href="style.css"><script src="auth.js"></script></head>
+<body><main class="wrap">
+  <h1>Notes</h1><p class="mut">Supplier details, launch plans and to-dos. Everything you write stays in this browser.</p>
+  <div class="bar" role="toolbar" aria-label="Formatting" id="bar">
+    <button data-c="bold" aria-label="Bold"><b>B</b></button>
+    <button data-c="italic" aria-label="Italic"><i>I</i></button>
+    <button data-c="underline" aria-label="Underline"><u>U</u></button>
+    <button data-c="formatBlock" data-v="h2">Heading</button>
+    <button data-c="formatBlock" data-v="blockquote">Quote</button>
+    <button data-c="insertUnorderedList">Bullets</button>
+    <button data-c="insertOrderedList">Numbers</button>
+    <span class="sp"></span><button id="dl">Download .txt</button>
+  </div>
+  <div class="ed" id="ed" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Note"></div>
+  <p class="mut small"><span id="st">Saved</span> · <span id="wc"></span></p>
+</main>
+<script>
+NS.shell("notes");
+var ed = document.getElementById("ed"), st = document.getElementById("st"), timer;
+ed.innerHTML = NS.get("lumen_note") || "<h2>This week</h2><ul><li>Reorder ceramic mugs before the weekend</li><li>Photograph the new linen shirts</li><li>Reply to the supplier about lamp shades</li></ul><blockquote>Your note saves as you type and stays in this browser.</blockquote>";
+function count() { var n = (ed.innerText.trim().match(/\S+/g) || []).length; document.getElementById("wc").textContent = n + (n === 1 ? " word" : " words"); }
+ed.oninput = function () { st.textContent = "Saving…"; clearTimeout(timer); timer = setTimeout(function () { NS.set("lumen_note", ed.innerHTML); st.textContent = "Saved"; }, 400); count(); };
+ed.onpaste = function (e) { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); };
+document.getElementById("bar").onmousedown = function (e) { if (e.target.closest("button")) e.preventDefault(); };   // keep the selection
+document.getElementById("bar").onclick = function (e) {
+  var b = e.target.closest("[data-c]"); if (!b) return;
+  var v = b.dataset.v;
+  if (v && document.queryCommandValue("formatBlock").toLowerCase() === v) v = "p";   // press again to undo
+  document.execCommand(b.dataset.c, false, v || null); ed.oninput();
+};
+document.getElementById("dl").onclick = function () {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ed.innerText], { type: "text/plain" })); a.download = "note.txt"; a.click(); URL.revokeObjectURL(a.href);
+};
+count();
+</script></body></html>

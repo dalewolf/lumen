@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-private><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventory · Lumen</title><link rel="stylesheet" href="style.css"><script src="auth.js"></script></head>
+<body><main class="wrap">
+  <h1>Inventory</h1><p class="mut" id="sum">Sample stock data. Select an item to see its details.</p>
+  <div class="find"><input id="q" type="search" placeholder="Search by name or SKU" aria-label="Search items"></div>
+  <div class="inv" id="grid"></div>
+  <p class="mut" id="none" hidden>No items match that search. Try a name or SKU.</p>
+</main>
+<dialog id="dlg" aria-labelledby="dt">
+  <h2 id="dt"></h2><span class="pill" id="dp"></span>
+  <dl id="dd"></dl>
+  <label for="bar">Stock against reorder level</label><progress id="bar"></progress>
+  <form method="dialog" style="margin-top:1.2rem"><button class="btn">Close</button></form>
+</dialog>
+<script>
+NS.shell("inventory");
+var items = [
+  ["Canvas tote","TOT-001","Bags",142,40,24,9.5,"Harbor Textiles","A1-03","2026-11-28","10 days"],
+  ["Ceramic mug","MUG-014","Kitchen",18,30,16,5.2,"Kiln & Co.","B2-07","2026-11-02","21 days"],
+  ["Linen shirt","SHT-220","Apparel",64,25,58,22,"Northfield Linen","C1-11","2026-12-03","14 days"],
+  ["Desk lamp","LMP-105","Lighting",0,12,72,31,"Brightline","D3-02","2026-10-15","28 days"],
+  ["Notebook set","NTB-033","Stationery",205,60,19,6.4,"Paperwell","A3-09","2026-12-08","7 days"],
+  ["Wool throw","THR-071","Home textiles",37,20,88,36,"Northfield Linen","C2-04","2026-11-20","14 days"],
+  ["Soy candle","CND-009","Home fragrance",9,24,28,8.8,"Wickworks","B1-01","2026-11-11","12 days"],
+  ["Oak wall clock","CLK-047","Decor",52,15,64,27,"Timberline","D1-06","2026-12-01","18 days"]
+].map(function (r) { return { name: r[0], sku: r[1], cat: r[2], stock: r[3], reorder: r[4], price: r[5], cost: r[6], supplier: r[7], loc: r[8], date: r[9], lead: r[10] }; });
+var $ = function (i) { return document.getElementById(i); };
+var usd = function (n) { return "$" + n.toFixed(2); };
+function status(it) { return it.stock === 0 ? ["Out of stock", "out"] : it.stock <= it.reorder ? ["Low stock", "low"] : ["In stock", "ok"]; }
+var low = items.filter(function (i) { return status(i)[1] === "low"; }).length, out = items.filter(function (i) { return status(i)[1] === "out"; }).length;
+$("sum").textContent = items.length + " items, " + low + " low, " + out + " out of stock. Sample data. Select an item to see its details.";
+
+function list() {
+  var q = $("q").value.trim().toLowerCase();
+  var shown = items.filter(function (i) { return !q || (i.name + " " + i.sku).toLowerCase().indexOf(q) >= 0; });
+  $("grid").innerHTML = shown.map(function (it) {
+    var s = status(it);
+    return '<button class="item" data-sku="' + it.sku + '"><b>' + it.name + '</b><span class="mut small">' + it.sku + " · " + it.cat + '</span><span>' + it.stock + ' in stock</span><span class="pill ' + s[1] + '">' + s[0] + "</span></button>";
+  }).join("");
+  $("none").hidden = shown.length > 0;
+}
+$("q").oninput = list;
+$("grid").onclick = function (e) {
+  var b = e.target.closest("[data-sku]"); if (!b) return;
+  var it = items.filter(function (i) { return i.sku === b.dataset.sku; })[0], s = status(it);
+  var rows = [["SKU", it.sku], ["Category", it.cat], ["In stock", it.stock], ["Reorder at", it.reorder], ["Price", usd(it.price)], ["Cost", usd(it.cost)],
+    ["Margin", Math.round((it.price - it.cost) / it.price * 100) + "%"], ["Supplier", it.supplier], ["Lead time", it.lead], ["Bin", it.loc],
+    ["Last restocked", new Date(it.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })]];
+  $("dt").textContent = it.name;
+  $("dp").textContent = s[0]; $("dp").className = "pill " + s[1];
+  $("dd").innerHTML = rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("");
+  $("bar").max = it.reorder * 3; $("bar").value = it.stock;
+  $("dlg").showModal();
+};
+$("dlg").onclick = function (e) { if (e.target === this) this.close(); };   // a click on the dimmed area closes it
+list();
+</script></body></html>
