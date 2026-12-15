@@ -2,7 +2,7 @@
 
 A small back-office demo for an imaginary home goods shop. It has a password screen, a home page, sales analytics, an inventory view, shop notes and an account page. Everything runs in the browser: plain HTML, CSS and JavaScript, no build step, no backend, no dependencies, about 25 KB in total.
 
-> **Live demo:** `https://<your-username>.github.io/<repo-name>/`  
+> **Live demo:** `https://dalewolf.github.io/lumen/`  
 > **Demo password:** `portfolio`
 
 ## Pages
